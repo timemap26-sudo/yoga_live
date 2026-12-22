@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 只允許連回自己的網站：鏡頭畫面與任何資料都送不出去 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>瑜珈 Live</title>
+<meta name="description" content="用 iPad 鏡頭玩的瑜珈遊戲：跟著畫面擺動作，姿勢對了蓮花就會開。">
+<meta name="theme-color" content="#0b4a4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="瑜珈 Live">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<main id="home">
+  <section class="hero">
+    <div class="setup">
+      <h1>瑜珈 Live</h1>
+      <p class="lead">對著 iPad 擺出一樣的動作，姿勢對了，蓮花就會一瓣一瓣打開。</p>
+      <fieldset><legend>選一套課程</legend><div id="courses"></div></fieldset>
+      <fieldset><legend>難度</legend><div id="levels"></div></fieldset>
+      <button id="start" class="go" type="button">開始</button>
+    </div>
+    <div id="scene"></div>
+  </section>
+  <section class="gallery">
+    <h2>只練一個動作</h2>
+    <div id="poses"></div>
+  </section>
+  <section class="how">
+    <h2>開始之前</h2>
+    <ol>
+      <li><b>立好 iPad</b>放在腰部高度的桌上，橫放，螢幕朝向你。做地板動作時改放低一點。</li>
+      <li><b>退後 2 到 3 公尺</b>頭到腳都要進畫面，背後的光線不要太強。</li>
+      <li><b>雙手舉高就開始</b>整場不用再碰螢幕，跟著語音做就好。</li>
+    </ol>
+    <p>鏡頭畫面只在這台裝置上即時辨識，不會錄影也不會上傳。動作請量力而為，會痛就停下來；有受傷、懷孕或健康疑慮，請先問過醫師。</p>
+  </section>
+</main>
+
+<main id="play" hidden>
+  <div class="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <div id="cue" role="status"></div>
+    <div id="cheer" hidden></div>
+  </div>
+  <aside class="panel">
+    <div class="bar">
+      <button id="pause" type="button">暫停</button>
+      <button id="sound" type="button" aria-pressed="true">語音開</button>
+    </div>
+    <div class="target"><div id="lotusBox"></div><div id="figureBox"></div></div>
+    <div class="info">
+      <h2 id="poseName"></h2>
+      <p id="poseTip"></p>
+      <div class="match"><span id="matchNum">0</span><div class="meter"><i id="matchBar"></i><b id="passMark"></b></div></div>
+      <button id="skipReady" type="button" hidden>不舉手，直接開始</button>
+      <dl><div><dt>分數</dt><dd id="points">0</dd></div><div><dt>連續完成</dt><dd id="combo">0</dd></div><div><dt>動作</dt><dd id="count"></dd></div></dl>
+    </div>
+  </aside>
+</main>
+
+<main id="result" hidden>
+  <header><div><h1 id="rank"></h1><p id="resultNote"></p></div><strong id="total"></strong></header>
+  <div id="shots"></div>
+  <p class="hint">照片只留在這個頁面，長按就能存到相簿，離開後會消失。</p>
+  <div class="actions"><button id="again" class="go" type="button">再玩一次</button><button id="toHome" type="button">回首頁</button></div>
+</main>
+
+<dialog id="pauseBox">
+  <h2>休息一下</h2>
+  <button id="resume" class="go" type="button">繼續</button>
+  <button id="skip" type="button">跳過這個動作</button>
+  <button id="quit" type="button">結束練習</button>
+</dialog>
+<dialog id="errorBox">
+  <h2 id="errorTitle"></h2>
+  <p id="errorText"></p>
+  <button id="retry" class="go" type="button">再試一次</button>
+  <button id="errorHome" type="button">回首頁</button>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
