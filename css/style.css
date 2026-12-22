@@ -28,11 +28,12 @@ label:has(:focus-visible){outline:4px solid var(--butter);outline-offset:2px}
 #scene{position:relative;overflow:hidden}#scene svg{position:absolute;inset:0;width:100%;height:100%}
 .gallery{background:var(--butter);color:var(--ink);padding:44px var(--r) 48px var(--l)}
 .gallery h2,.how h2{font-size:32px;margin-bottom:22px}
-#poses{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px;max-width:1240px}
-#poses button{background:none;padding:0;display:grid;justify-items:center;gap:2px;font-weight:800;font-size:18px}
-#poses i{display:block;width:100%;max-width:170px;aspect-ratio:1;border-radius:50%;background:#fff6da;padding:15%}
-#poses svg{width:100%;height:100%;display:block}
-#poses small{font-weight:500;font-size:14px;color:#5b4d1c;min-height:1.55em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px;max-width:1240px}
+.grid button{background:none;padding:0;display:grid;justify-items:center;gap:2px;font-weight:800;font-size:18px}
+.grid i{display:block;width:100%;max-width:170px;aspect-ratio:1;border-radius:50%;background:#fff6da;padding:15%}
+.grid svg{width:100%;height:100%;display:block}
+.grid small{font-weight:500;font-size:14px;color:#5b4d1c;min-height:1.55em}
+.mint{background:#bfeedd}.mint i{background:#f0fff9}.mint small{color:#28544a}
 .how{padding:44px var(--r) calc(var(--b) + 28px) var(--l)}
 .how ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;list-style:none;max-width:1240px}
 .how b{display:block;font-size:22px;color:var(--butter);margin-bottom:4px}
@@ -107,7 +108,7 @@ dialog button:not(.go){background:#dff1ec}
 }
 @media(max-width:640px){
   .how ol{grid-template-columns:minmax(0,1fr);gap:20px}
-  #poses{grid-template-columns:repeat(3,minmax(0,1fr))}#poses button{font-size:16px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid button{font-size:16px}
   .panel{grid-template-columns:110px minmax(0,1fr)}#poseTip{font-size:15px}dd{font-size:18px}
 }
 @media(prefers-reduced-motion:no-preference){

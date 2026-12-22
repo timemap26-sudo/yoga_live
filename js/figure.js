@@ -7,7 +7,7 @@ const line = (pts, w, c) => `<polyline points="${pts.map((p) => f(p.x) + ',' + f
 const mix = (p, q, t) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
 
 // 只回傳內容與邊界，方便嵌進別的場景
-export function figureParts(a, view, feet) {
+export function figureParts(a, view, feet, look) {
   const s = skeleton(a, view);
   const side = view === 'side';
   const footDir = feet || [155, 25];
@@ -26,9 +26,11 @@ export function figureParts(a, view, feet) {
   // 髮髻在頭的後上方
   const up = Math.atan2(s.head.y - s.mS.y, s.head.x - s.mS.x);
   const bun = { x: s.head.x + Math.cos(up) * 13, y: s.head.y + Math.sin(up) * 13 };
+  const face = look === 'left' ? -4.5 : look === 'right' ? 4.5 : 0;
   const head = line([s.mS, s.neck], 8, C.skinB)
     + `<circle cx="${f(bun.x)}" cy="${f(bun.y)}" r="5.5" fill="${C.hair}"/><circle cx="${f(s.head.x)}" cy="${f(s.head.y)}" r="11.5" fill="${C.hair}"/>`
-    + `<circle cx="${f(s.head.x - Math.cos(up) * 2.6)}" cy="${f(s.head.y - Math.sin(up) * 2.6)}" r="9.6" fill="${C.skin}"/>`;
+    + `<circle cx="${f(s.head.x - Math.cos(up) * 2.6 + face)}" cy="${f(s.head.y - Math.sin(up) * 2.6)}" r="9.6" fill="${C.skin}"/>`
+    + (face ? `<circle cx="${f(s.head.x + face * 3)}" cy="${f(s.head.y + 3.5)}" r="2.4" fill="${C.skin}"/>` : '');
   const armsUp = !side && Math.abs(norm(a[1] + 90)) < 40;
   const svg = side
     ? arm('r', true) + leg('r', 1, true) + leg('l', 0) + torso + head + arm('l')
@@ -39,11 +41,13 @@ export function figureParts(a, view, feet) {
 }
 
 export function figure(round) {
-  const p = figureParts(round.a, round.view, round.feet);
+  const p = figureParts(round.a, round.view, round.feet, round.look);
   // 至少用同樣的框，避免橫的動作被放太大
   const w = Math.max(p.x1 - p.x0, 150), h = Math.max(p.y1 - p.y0, 150);
   const cx = (p.x0 + p.x1) / 2, cy = (p.y0 + p.y1) / 2;
-  return `<svg viewBox="${f(cx - w / 2)} ${f(cy - h / 2)} ${f(w)} ${f(h)}" aria-hidden="true"><ellipse cx="${f(cx)}" cy="${f(p.y1 - 1)}" rx="${f((p.x1 - p.x0) / 2)}" ry="4" fill="#0b4a4f" opacity=".16"/>${p.svg}</svg>`;
+  const arrow = (x) => `<path d="M${x} ${f(p.y1 - 4)}v-26m-8 8l8 -9l8 9" fill="none" stroke="#d93d6f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const lift = round.rise ? arrow(-38) + arrow(38) : ''; // 踮腳
+  return `<svg viewBox="${f(cx - w / 2)} ${f(cy - h / 2)} ${f(w)} ${f(h)}" aria-hidden="true"><ellipse cx="${f(cx)}" cy="${f(p.y1 - 1)}" rx="${f((p.x1 - p.x0) / 2)}" ry="4" fill="#0b4a4f" opacity=".16"/>${p.svg}${lift}</svg>`;
 }
 
 export const PETALS = 12;

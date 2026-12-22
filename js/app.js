@@ -1,4 +1,4 @@
-import { POSES, COURSES, LEVELS, LIMBS, SEG, buildRounds, toBody, inFrame, handsUp, evaluate, advice } from './poses.js';
+import { POSES, COURSES, LEVELS, LIMBS, SEG, buildRounds, toBody, inFrame, handsUp, target, stature, evaluate, advice } from './poses.js';
 import { figure, lotus, pond, star, PETALS } from './figure.js';
 import * as engine from './engine.js';
 import * as sound from './sound.js';
@@ -25,15 +25,17 @@ function drawHome() {
 $('scene').innerHTML = pond({ ...POSES.tree });
 $('levels').innerHTML = Object.entries(LEVELS).map(([id, l]) =>
   `<label><input type="radio" name="level" value="${id}"${id === save.level ? ' checked' : ''}>${l.name}</label>`).join('');
-$('poses').innerHTML = Object.entries(POSES).map(([id, p]) =>
-  `<button type="button" data-pose="${id}"><i>${figure(p)}</i>${p.name}<small>${p.view === 'side' ? '側身對鏡頭' : ''}</small></button>`).join('');
+const cards = (flow) => Object.entries(POSES).filter(([, p]) => !!p.frames === flow).map(([id, p]) =>
+  `<button type="button" data-pose="${id}"><i>${figure(target(p, 1))}</i>${p.name}<small>${p.view === 'side' ? '側身對鏡頭' : ''}</small></button>`).join('');
+$('poses').innerHTML = cards(false);
+$('baduan').innerHTML = cards(true);
 $('lotusBox').innerHTML = lotus('lotus');
 const petals = [...document.querySelectorAll('.petal')];
 drawHome();
 $('courses').onchange = (e) => { save.course = e.target.value; store(); };
 $('levels').onchange = (e) => { save.level = e.target.value; store(); drawHome(); };
 $('start').onclick = () => begin({ id: save.course, list: COURSES.find((c) => c.id === save.course).list });
-$('poses').onclick = (e) => {
+$('poses').onclick = $('baduan').onclick = (e) => {
   const b = e.target.closest('[data-pose]');
   if (b) begin({ id: null, list: [b.dataset.pose] });
 };
@@ -115,10 +117,11 @@ function setPhase(p) {
   }
   if (p === 'intro') {
     game.held = 0; game.match = 0; game.petal = 0; game.offFor = 0; game.saidAt = -9; game.sum = 0; game.peak = 0; game.shot = null; game.shotAt = -9;
-    game.res = null;
+    game.res = null; game.step = 0; game.stepHeld = 0; game.base = null; game.demo = 0;
+    game.steps = r.frames ? r.frames.length * (r.reps || game.level.reps) : 1;
     setPetals(0);
     $('play').dataset.round = r.id;
-    $('figureBox').innerHTML = figure(r);
+    aim(0);
     $('poseName').textContent = r.side ? `${r.name}，${r.side}` : r.name;
     $('poseTip').textContent = r.tip;
     const again = game.i && game.rounds[game.i - 1].id === r.id;
@@ -128,6 +131,14 @@ function setPhase(p) {
   }
   hud();
 }
+
+// 把示範圖換成往復動作的第 step 個定點
+function aim(step) {
+  const r = game.rounds[game.i];
+  $('play').dataset.frame = r.frames ? step % r.frames.length : 0;
+  $('figureBox').innerHTML = figure(target(r, step));
+}
+const stepCue = (r) => `${target(r, game.step).cue}　${Math.floor(game.step / r.frames.length) + 1}/${game.steps / r.frames.length}`;
 
 function finishRound(ok) {
   const r = game.rounds[game.i];
@@ -167,7 +178,8 @@ function step(dt) {
 
   // intro 與 hold 都會即時比對；做對了可以提早開始
   const r = game.rounds[game.i];
-  game.res = fresh ? evaluate(body, r) : null;
+  const goal = target(r, game.step);
+  game.res = fresh ? evaluate(body, goal, game.base) : null;
   const raw = game.res ? game.res.score : 0;
   game.match += (raw - game.match) * Math.min(1, dt * 7);
   const ok = !!game.res && game.match >= game.level.pass;
@@ -175,8 +187,19 @@ function step(dt) {
   $('matchBar').style.transform = `scaleX(${game.match / 100})`;
   $('matchBar').parentNode.classList.toggle('ok', ok);
 
+  if (goal.rise === 0 && fresh && game.res.enough) {
+    // 踮腳要跟平常站的高度比；站位改變、一直對不上時就重新量
+    if (!game.base || game.offFor > 3) game.base = stature(body);
+    else if (ok) { const now = stature(body); for (const k in now) game.base[k] += (now[k] - game.base[k]) * Math.min(1, dt * 2); }
+  }
+
   if (game.phase === 'intro') {
-    if (game.time > 6 || (ok && game.time > 2.5)) { game.phase = 'hold'; game.time = 0; $('play').dataset.phase = 'hold'; }
+    // 往復動作先把每個定點示範一遍
+    if (r.frames && Math.floor(game.time / 1.5) !== game.demo) aim(++game.demo);
+    if (game.time > 6 || (!r.frames && ok && game.time > 2.5)) {
+      game.phase = 'hold'; game.time = 0; $('play').dataset.phase = 'hold';
+      if (r.frames) { aim(0); setCue(stepCue(r)); sound.say(r.frames[0].cue); }
+    }
     return;
   }
 
@@ -185,23 +208,34 @@ function step(dt) {
     game.held += dt; game.sum += game.match * dt;
     game.points += dt * game.match * 0.5 * (1 + game.combo * 0.1);
     if (game.match > game.peak + 1 && game.time - game.shotAt > 0.8) snapshot();
-    const n = Math.floor((game.held / game.level.hold) * PETALS);
+    if (r.frames) {
+      setCue(stepCue(r), true);
+      game.stepHeld += dt;
+      if (game.stepHeld >= (r.beat || game.level.beat)) {
+        game.stepHeld = 0; game.step++;
+        sound.petal(game.step % 12);
+        if (game.step < game.steps) { aim(game.step); setCue(stepCue(r)); sound.say(target(r, game.step).cue); game.saidAt = game.time; }
+      }
+    }
+    const n = r.frames ? 0 : Math.floor((game.held / game.level.hold) * PETALS);
     while (game.petal < Math.min(n, PETALS)) sound.petal(game.petal++);
     const left = Math.ceil(game.level.hold - game.held);
-    setCue(left <= 3 ? `再 ${Math.max(left, 1)} 秒` : game.match > 90 ? '完美，維持住' : '很好，維持住', true);
+    if (!r.frames) setCue(left <= 3 ? `再 ${Math.max(left, 1)} 秒` : game.match > 90 ? '完美，維持住' : '很好，維持住', true);
   } else {
     game.offFor += dt;
-    const text = !fresh ? '找不到你，回到畫面中間' : !game.res.enough ? '讓手腳都進到畫面裡' : advice(game.res, r);
-    if (game.offFor > 0.4) {
+    const text = !fresh ? '找不到你，回到畫面中間' : !game.res.enough ? '讓手腳都進到畫面裡' : advice(game.res, goal);
+    // 往復動作要留時間換姿勢，晚一點才提示哪裡不對
+    if (game.offFor > (r.frames ? 2 : 0.4)) {
       // 提示至少停留 1.2 秒，避免一直跳字
       if (game.time - (game.cueAt ?? -9) > 1.2 || game.cueRound !== game.i) { setCue(text); game.cueAt = game.time; game.cueRound = game.i; }
-      if (game.offFor > 2.5 && game.time - game.saidAt > 6) { sound.say(text); game.saidAt = game.time; }
+      if (game.offFor > (r.frames ? 4 : 2.5) && game.time - game.saidAt > 6) { sound.say(text); game.saidAt = game.time; }
     }
   }
-  setPetals(game.held / game.level.hold);
+  const progress = r.frames ? game.step / game.steps : game.held / game.level.hold;
+  setPetals(progress);
   hud();
-  if (game.held >= game.level.hold) finishRound(true);
-  else if (game.time > 40 + game.level.hold) finishRound(false);
+  if (progress >= 1) finishRound(true);
+  else if (game.time > (r.frames ? 30 + game.steps * 5 : 40 + game.level.hold)) finishRound(false);
 }
 
 function snapshot() {
@@ -324,7 +358,7 @@ function finish() {
   $('total').textContent = total;
   urls.forEach(URL.revokeObjectURL); urls = [];
   $('shots').innerHTML = results.map((r) =>
-    `<figure><div class="pic${r.stars ? '' : ' none'}">${figure(r.round)}</div><figcaption><span>${r.round.name}${r.round.side ? '，' + r.round.side : ''}</span><span>${[1, 2, 3].map((n) => star(n <= r.stars)).join('')}</span></figcaption></figure>`).join('');
+    `<figure><div class="pic${r.stars ? '' : ' none'}">${figure(target(r.round, 1))}</div><figcaption><span>${r.round.name}${r.round.side ? '，' + r.round.side : ''}</span><span>${[1, 2, 3].map((n) => star(n <= r.stars)).join('')}</span></figcaption></figure>`).join('');
   results.forEach((r, i) => r.shot?.toBlob((b) => {
     if (!b) return;
     const img = new Image();
