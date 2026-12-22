@@ -1,19 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { POSES, COURSES, LEVELS, buildRounds, skeleton, toBody, evaluate, advice, inFrame, handsUp } from '../js/poses.js';
+import { POSES, COURSES, LEVELS, buildRounds, toBody, evaluate, advice, inFrame, handsUp, target, stature } from '../js/poses.js';
+import { landmarks } from './synth.mjs';
 
-const IDX = { lS: 11, rS: 12, lE: 13, rE: 14, lW: 15, rW: 16, lH: 23, rH: 24, lK: 25, rK: 26, lA: 27, rA: 28 };
-// 角度 → 假的 MediaPipe 輸出(未鏡像、0~1)
-function landmarks(a, view, w = 1200, h = 900) {
-  const s = skeleton(a, view);
-  const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
-  const put = (i, p) => (lm[i] = { x: 1 - (w / 2 + p.x * 2.5) / w, y: (h / 2 + p.y * 2.5) / h, visibility: 1 });
-  for (const k in IDX) put(IDX[k], s[k]);
-  put(0, s.head);
-  return lm;
-}
-const body = (a, view) => toBody(landmarks(a, view), 1200, 900);
-const all = buildRounds(Object.keys(POSES));
+const body = (a, view, extra) => toBody(landmarks({ a, view, ...extra }), 1200, 900);
+const pose = (t) => body(t.a, t.view, t);
+const all = buildRounds(Object.keys(POSES).filter((k) => !POSES[k].frames));
+const flows = buildRounds(Object.keys(POSES).filter((k) => POSES[k].frames));
 
 test('每個動作做對時接近滿分', () => {
   for (const r of all) assert.ok(evaluate(body(r.a, r.view), r).score >= 98, r.name + r.side);
@@ -66,4 +59,43 @@ test('入鏡與舉手判斷', () => {
 
 test('課程裡的動作都存在', () => {
   for (const c of COURSES) for (const id of c.list) assert.ok(POSES[id], id);
+});
+
+const base = stature(body(POSES.mountain.a, 'front'));
+
+test('八段錦：八式，每個定點做對時接近滿分', () => {
+  assert.equal(flows.length, 8);
+  for (const r of flows) r.frames.forEach((_, i) => {
+    const t = target(r, i);
+    assert.ok(evaluate(pose(t), t, base).score >= 98, `${r.name} ${t.cue}`);
+  });
+});
+
+test('八段錦：停在同一個定點不會一直往下跳', () => {
+  for (const r of flows) r.frames.forEach((_, i) => {
+    const t = target(r, i), stay = target(r, i + 1);
+    const { score } = evaluate(pose(stay), t, base);
+    assert.ok(score < LEVELS.easy.pass, `${r.name}：${stay.cue} → ${t.cue} ${score}`);
+  });
+});
+
+test('八段錦：站著不動無法完成任何一式', () => {
+  const b = body(POSES.mountain.a, 'front');
+  for (const r of flows) assert.ok(r.frames.some((_, i) => evaluate(b, target(r, i), base).score < LEVELS.easy.pass), r.name);
+});
+
+test('八段錦：每個肢段偏 10 度仍然能過最難的難度', () => {
+  for (const r of flows) r.frames.forEach((_, i) => {
+    const t = target(r, i);
+    const b = pose({ ...t, a: t.a.map((d, j) => d + (j % 2 ? 10 : -10)) });
+    const own = t.rise === undefined ? base : null; // 歪斜會改變身高，踮腳另外測
+    if (t.rise === undefined) assert.ok(evaluate(b, t, own).score >= LEVELS.hard.pass, `${r.name} ${t.cue}`);
+  });
+});
+
+test('轉頭與踮腳的提示', () => {
+  const look = target(POSES.bd4, 0);
+  assert.equal(advice(evaluate(pose({ ...look, look: '' }), look), look), '頭再往左轉一點');
+  const up = target(POSES.bd8, 1);
+  assert.equal(advice(evaluate(pose({ ...up, rise: 0 }), up, base), up), '腳跟再踮高一點');
 });

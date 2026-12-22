@@ -18,7 +18,8 @@ self.addEventListener('fetch', (e) => {
       if (hit) return hit;
     }
     try {
-      const res = await fetch(e.request);
+      // 頁面檔案每次都跟伺服器確認，避免新舊版本混用
+      const res = await fetch(e.request, url.pathname.includes('/vendor/') ? {} : { cache: 'no-cache' });
       if (res.status === 200) e.waitUntil(cache.put(key, res.clone()).catch(() => {}));
       return res;
     } catch (err) {

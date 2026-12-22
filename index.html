@@ -6,7 +6,7 @@
 <!-- 只允許連回自己的網站：鏡頭畫面與任何資料都送不出去 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>瑜珈 Live</title>
-<meta name="description" content="用 iPad 鏡頭玩的瑜珈遊戲：跟著畫面擺動作，姿勢對了蓮花就會開。">
+<meta name="description" content="用 iPad 鏡頭玩的瑜珈與八段錦遊戲：跟著畫面做動作，姿勢對了蓮花就會開。">
 <meta name="theme-color" content="#0b4a4f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="瑜珈 Live">
@@ -30,8 +30,12 @@
     <div id="scene"></div>
   </section>
   <section class="gallery">
-    <h2>只練一個動作</h2>
-    <div id="poses"></div>
+    <h2>只練一個瑜珈動作</h2>
+    <div id="poses" class="grid"></div>
+  </section>
+  <section class="gallery mint">
+    <h2>只練一式八段錦</h2>
+    <div id="baduan" class="grid"></div>
   </section>
   <section class="how">
     <h2>開始之前</h2>

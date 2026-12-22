@@ -83,24 +83,108 @@ export const POSES = {
   },
 };
 
+// ---------- 八段錦 ----------
+// 每一式是幾個定點(frames)來回做，不是停住不動。
+// look：頭要轉向哪邊；rise：1 = 踮腳跟、0 = 腳跟放下。reps 沒寫就依難度決定。
+const STAND = [95, 90, 85, 90];
+const HORSE = [130, 95, 50, 85];
+const ARMS = ['lUA', 'lFA', 'rUA', 'rFA'];
+const BOW = [-90, 180, 180, 5, 175, ...HORSE];
+const RAISE = [-90, -100, -82, 72, 92, ...STAND];
+const SWAY = [-116, 118, 62, 62, 75, 138, 92, 42, 88];
+const PUNCH = [-90, 180, 180, 64, 128, ...HORSE];
+const LOOK = [-90, 122, 118, 58, 62, ...STAND];
+const HANG = [-90, 102, 97, 78, 83, 93, 91, 87, 89];
+const HORSE_KEY = [...ARMS, 'lTh', 'rTh'];
+Object.assign(POSES, {
+  bd1: {
+    name: '兩手托天理三焦', view: 'front',
+    frames: [
+      { a: [-90, 108, 35, 72, 145, ...STAND], key: ARMS, cue: '雙手捧在肚子前' },
+      { a: [-90, -98, -82, -82, -98, ...STAND], key: ARMS, cue: '雙手往上托天' },
+    ],
+    tip: '雙腳與肩同寬。雙手從肚子前往上托，手掌翻向天空，再慢慢放下。',
+  },
+  bd2: {
+    name: '左右開弓似射鵰', view: 'front',
+    frames: [
+      { a: BOW, key: HORSE_KEY, cue: '蹲馬步，往左拉弓' },
+      { a: otherSide(BOW), key: HORSE_KEY, cue: '換邊，往右拉弓' },
+    ],
+    tip: '蹲馬步，一手往側邊推直，另一手屈肘往後拉，像拉開一把弓。',
+  },
+  bd3: {
+    name: '調理脾胃須單舉', view: 'front',
+    frames: [
+      { a: RAISE, key: ARMS, cue: '左手上舉，右手下按' },
+      { a: otherSide(RAISE), key: ARMS, cue: '右手上舉，左手下按' },
+    ],
+    tip: '一手往上托，一手往下按，兩手上下拉開，左右輪流。',
+  },
+  bd4: {
+    name: '五勞七傷往後瞧', view: 'front',
+    frames: [
+      { a: LOOK, key: ['lUA', 'rUA'], look: 'left', cue: '頭轉向左後方' },
+      { a: LOOK, key: ['lUA', 'rUA'], look: 'right', cue: '頭轉向右後方' },
+    ],
+    tip: '雙手在身體兩側微微張開，身體不動，只轉頭往後看。',
+  },
+  bd5: {
+    name: '搖頭擺尾去心火', view: 'front',
+    frames: [
+      { a: SWAY, key: ['torso', 'lTh', 'rTh'], cue: '身體往左傾' },
+      { a: otherSide(SWAY), key: ['torso', 'lTh', 'rTh'], cue: '身體往右傾' },
+    ],
+    tip: '蹲馬步，雙手扶著大腿，上半身慢慢往左、往右擺動。',
+  },
+  bd6: {
+    name: '兩手攀足固腎腰', view: 'side',
+    frames: [
+      { a: [-90, -92, -92, -92, -92, 90, 90, 90, 90], key: ['torso', 'lUA', 'rUA', 'lTh', 'rTh'], cue: '雙手往上伸直' },
+      { a: [142, 95, 95, 95, 95, 88, 90, 88, 90], key: ['torso', 'lUA', 'rUA', 'lTh', 'rTh'], cue: '往前彎腰，手往腳伸' },
+    ],
+    feet: [178, 178],
+    tip: '側身站好。雙手先往上伸，再往前彎腰去碰腳，膝蓋盡量伸直，碰不到也沒關係。',
+  },
+  bd7: {
+    name: '攢拳怒目增氣力', view: 'front',
+    frames: [
+      { a: PUNCH, key: HORSE_KEY, cue: '蹲馬步，左拳往左打' },
+      { a: otherSide(PUNCH), key: HORSE_KEY, cue: '換邊，右拳往右打' },
+    ],
+    tip: '蹲馬步，一手握拳往側邊打直，另一手握拳收在腰間，眼睛瞪大。',
+  },
+  bd8: {
+    name: '背後七顛百病消', view: 'front', reps: 7, beat: 0.4,
+    frames: [
+      { a: HANG, key: ['torso'], rise: 0, cue: '腳跟放下' },
+      { a: HANG, key: ['torso'], rise: 1, feet: [100, 80], cue: '踮起腳跟' },
+    ],
+    tip: '雙腳併攏站直，腳跟慢慢踮高，再輕輕放下，一共七次。',
+  },
+});
+for (const p of Object.values(POSES)) if (p.frames) p.a = p.frames[0].a; // 縮圖用第一個定點
+
 export const COURSES = [
   { id: 'morning', name: '晨間喚醒', note: '新手，全程站著', list: ['mountain', 'upward', 'sidebend', 'star', 'goddess', 'upward'] },
   { id: 'warrior', name: '戰士之路', note: '腿力與伸展', list: ['star', 'warrior2', 'sideangle', 'triangle', 'goddess'] },
   { id: 'balance', name: '平衡大師', note: '單腳站穩', list: ['mountain', 'tree', 'warrior1', 'warrior3', 'tree'] },
+  { id: 'baduan', name: '八段錦', note: '傳統養生功法，動作緩慢', list: ['bd1', 'bd2', 'bd3', 'bd4', 'bd5', 'bd6', 'bd7', 'bd8'] },
   { id: 'floor', name: '地板核心', note: '側身對鏡頭，需要瑜珈墊', list: ['chair', 'downdog', 'plank', 'cobra', 'downdog'] },
 ];
 
+// hold：瑜珈要停幾秒；reps / beat：八段錦來回幾次、每個定點停幾秒
 export const LEVELS = {
-  easy: { name: '輕鬆', pass: 62, hold: 8 },
-  normal: { name: '標準', pass: 72, hold: 12 },
-  hard: { name: '挑戰', pass: 82, hold: 20 },
+  easy: { name: '輕鬆', pass: 62, hold: 8, reps: 3, beat: 0.8 },
+  normal: { name: '標準', pass: 72, hold: 12, reps: 4, beat: 1.2 },
+  hard: { name: '挑戰', pass: 82, hold: 20, reps: 6, beat: 1.6 },
 };
 
 // ---------- 角度 ----------
-export const norm = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
-const flipX = (a) => a.map((d) => norm(180 - d));
-const swapLR = (a) => [a[0], a[3], a[4], a[1], a[2], a[7], a[8], a[5], a[6]];
-export const otherSide = (a) => swapLR(flipX(a));
+export function norm(d) { return ((((d + 180) % 360) + 360) % 360) - 180; }
+function flipX(a) { return a.map((d) => norm(180 - d)); }
+function swapLR(a) { return [a[0], a[3], a[4], a[1], a[2], a[7], a[8], a[5], a[6]]; }
+export function otherSide(a) { return swapLR(flipX(a)); }
 
 // 把課程展開成一關一關：有左右邊的動作會變成兩關
 export function buildRounds(ids) {
@@ -114,10 +198,13 @@ export function buildRounds(ids) {
     ];
   });
 }
+// 往復動作走到第 step 步時，要對準的定點
+export const target = (round, step = 0) => (round.frames ? { ...round, ...round.frames[step % round.frames.length] } : round);
 const swapName = (n) => (n[0] === 'l' ? 'r' + n.slice(1) : n[0] === 'r' ? 'l' + n.slice(1) : n);
 
 // ---------- 骨架 ----------
-const PT = { lS: 11, rS: 12, lE: 13, rE: 14, lW: 15, rW: 16, lH: 23, rH: 24, lK: 25, rK: 26, lA: 27, rA: 28 };
+const PT = { lS: 11, rS: 12, lE: 13, rE: 14, lW: 15, rW: 16, lH: 23, rH: 24, lK: 25, rK: 26, lA: 27, rA: 28,
+  nose: 0, lEar: 7, rEar: 8, lToe: 31, rToe: 32 };
 export const SEG = {
   torso: ['mH', 'mS'], lUA: ['lS', 'lE'], lFA: ['lE', 'lW'], rUA: ['rS', 'rE'], rFA: ['rE', 'rW'],
   lTh: ['lH', 'lK'], lSh: ['lK', 'lA'], rTh: ['rH', 'rK'], rSh: ['rK', 'rA'],
@@ -133,8 +220,6 @@ export function toBody(lm, w, h) {
   const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, v: Math.max(p.v, q.v) });
   b.mS = mid(b.lS, b.rS);
   b.mH = mid(b.lH, b.rH);
-  const n = lm[0];
-  b.nose = { x: (1 - n.x) * w, y: n.y * h, v: n.visibility ?? 1 };
   return b;
 }
 
@@ -149,7 +234,27 @@ export const handsUp = (b) => b.lW.v > 0.4 && b.rW.v > 0.4 && b.lW.y < b.nose.y 
 const FULL = 12, ZERO = 50; // 誤差 12° 內滿分，50° 以上零分(tight 動作的軀幹是 28°，用來分開平板式與眼鏡蛇式)
 const limbScore = (e, zero = ZERO) => Math.max(0, Math.min(1, (zero - Math.abs(e)) / (zero - FULL)));
 
-function scoreAgainst(b, a, key, side, tight) {
+// ---------- 角度看不出來的動作：轉頭、踮腳 ----------
+const ramp = (x, lo, hi) => Math.max(0, Math.min(1, (x - lo) / (hi - lo)));
+// 鼻子偏離兩耳中點的程度（以肩寬為單位）：正面約 0，轉到側面約 0.2；負的是往畫面左邊
+export const headTurn = (b) => (b.nose.x - (b.lEar.x + b.rEar.x) / 2) / Math.max(1, Math.hypot(b.lS.x - b.rS.x, b.lS.y - b.rS.y));
+// 腳尖到肩膀的高度；踮腳時身體上升、腳尖不動，所以會變大
+export const stature = (b) => ({ span: (b.lToe.y + b.rToe.y) / 2 - b.mS.y, torso: Math.hypot(b.mS.x - b.mH.x, b.mS.y - b.mH.y) });
+
+function extraScore(b, t, base) {
+  if (t.look) {
+    const s = ramp(t.look === 'left' ? -headTurn(b) : headTurn(b), 0.03, 0.13);
+    return { s, tip: `頭再往${t.look === 'left' ? '左' : '右'}轉一點` };
+  }
+  if (t.rise !== undefined) {
+    if (!base) return { s: t.rise ? 0 : 1, tip: '先站穩' };
+    const up = (stature(b).span - base.span) / base.torso;
+    return t.rise ? { s: ramp(up, 0.03, 0.08), tip: '腳跟再踮高一點' } : { s: 1 - ramp(up, 0.03, 0.08), tip: '腳跟放下來' };
+  }
+  return null;
+}
+
+function scoreAgainst(b, a, key, side, tight, extra) {
   let sum = 0, weight = 0, worst = 1;
   const limbs = {};
   LIMBS.forEach((n, i) => {
@@ -167,18 +272,21 @@ function scoreAgainst(b, a, key, side, tight) {
   });
   // 側身時若看得到的肢段太少，就不算數
   const enough = weight >= 8;
+  if (extra) { sum += extra.s * 2; weight += 2; worst = Math.min(worst, extra.s); }
   const score = enough ? Math.round(100 * (0.65 * (sum / weight) + 0.35 * worst)) : 0;
-  return { score, limbs, enough };
+  return { score, limbs, enough, extra };
 }
 
 // 側面動作不管朝哪邊、哪隻腳在前都接受，取分數最高的解讀
-export function evaluate(b, round) {
+// base：踮腳用的站立基準（stature 的結果）
+export function evaluate(b, round, base = null) {
+  const extra = extraScore(b, round, base);
   const side = round.view === 'side';
   const swapped = round.key.map(swapName);
   const tries = side
     ? [[round.a, round.key], [swapLR(round.a), swapped], [flipX(round.a), round.key], [otherSide(round.a), swapped]]
     : [[round.a, round.key]];
-  return tries.map(([a, k]) => scoreAgainst(b, a, k, side, round.tight)).reduce((x, y) => (y.score > x.score ? y : x));
+  return tries.map(([a, k]) => scoreAgainst(b, a, k, side, round.tight, extra)).reduce((x, y) => (y.score > x.score ? y : x));
 }
 
 // 找出最需要修正的地方，變成一句中文
@@ -187,6 +295,7 @@ export function advice(res, round) {
   const side = round.view === 'side';
   const rank = LIMBS.filter((n) => limbs[n].seen && limbs[n].s < 0.75)
     .sort((x, y) => limbs[x].s - limbs[y].s - (round.key.includes(x) ? 0.2 : 0) + (round.key.includes(y) ? 0.2 : 0));
+  if (res.extra?.s < 0.75 && !(rank.length && round.key.includes(rank[0]))) return res.extra.tip;
   if (!rank.length) return LIMBS.some((n) => !limbs[n].seen) && !side ? '讓手腳都進到畫面裡' : '很好，維持住';
   const n = rank[0];
   const l = limbs[n];
